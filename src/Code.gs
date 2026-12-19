@@ -8,15 +8,77 @@ const REV = { Drankje: 'd', Betaling: 'pay', Beginsaldo: 'adj', Afdracht: 'kan',
 const OV_VERSIE = 'v2'; // verhoog om het tabblad Overzicht opnieuw op te bouwen
 const EUR = '€ #,##0.00';
 
-function doGet() {
+// Zonder parameters: de web-app zelf (blijft werken op de /exec-link).
+// Met ?api=getData&code=... of via POST: JSON voor de app op GitHub Pages.
+function doGet(e) {
   setup_();
+  const p = (e && e.parameter) || {};
+  if (p.api === 'getData') return json_(call_(p.code, 'getData', []));
   return HtmlService.createHtmlOutputFromFile('Index')
     .setTitle('Kantinepot')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
+// POST-body (text/plain): {"code": "...", "fn": "addEntry", "args": [...]}
+function doPost(e) {
+  let req;
+  try { req = JSON.parse(e.postData.contents); } catch (err) { return json_({ ok: false, error: 'Ongeldig verzoek' }); }
+  return json_(call_(req && req.code, req && req.fn, req && req.args));
+}
+
+// Aangeroepen door de /exec-versie via google.script.run.
+// Dit is de enige publieke functie: alle andere eindigen op _ en zijn niet rechtstreeks aan te roepen.
+function rpc(code, fn, args) {
+  return call_(code, fn, args);
+}
+
+const API_ = { getData: getData_, addEntry: addEntry_, deleteEntry: deleteEntry_, addPlayer: addPlayer_, renamePlayer: renamePlayer_, setHidden: setHidden_ };
+
+function call_(code, fn, args) {
+  if (!codeOk_(code)) {
+    Utilities.sleep(1000); // remt het raden van de code af
+    return { ok: false, codeError: true, error: 'Verkeerde teamcode' };
+  }
+  const f = API_[fn];
+  if (!f) return { ok: false, error: 'Onbekende actie' };
+  if (fn === 'getData') setup_();
+  try { return { ok: true, data: f.apply(null, Array.isArray(args) ? args : []) }; }
+  catch (err) { return { ok: false, error: String(err && err.message || err).replace(/^Error:\s*/, '') }; }
+}
+
+// ---------- teamcode ----------
+// Bewaard in Projectinstellingen > Scripteigenschappen als TEAM_CODE.
+// Zolang er geen code is ingesteld, werkt de app zonder code.
+
+function codeOk_(code) {
+  const want = PropertiesService.getScriptProperties().getProperty('TEAM_CODE');
+  if (!want) return true;
+  return norm_(code) === norm_(want);
+}
+
+function norm_(s) { return String(s || '').trim().toLowerCase(); }
+
+function setTeamCode() {
+  const ui = SpreadsheetApp.getUi();
+  const r = ui.prompt('Teamcode instellen', 'Nieuwe teamcode (minstens 6 tekens). Laat leeg om de code uit te schakelen.', ui.ButtonSet.OK_CANCEL);
+  if (r.getSelectedButton() !== ui.Button.OK) return;
+  const code = r.getResponseText().trim();
+  const props = PropertiesService.getScriptProperties();
+  if (!code) { props.deleteProperty('TEAM_CODE'); ui.alert('Teamcode uitgeschakeld. Iedereen met de link kan de app gebruiken.'); return; }
+  if (code.length < 6) { ui.alert('Kies een code van minstens 6 tekens.'); return; }
+  props.setProperty('TEAM_CODE', code);
+  ui.alert('Teamcode ingesteld. Iedereen moet ze één keer ingeven in de app.');
+}
+
+function json_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
 function onOpen() {
-  SpreadsheetApp.getUi().createMenu('Kantinepot').addItem('Bladen klaarzetten', 'setup').addToUi();
+  SpreadsheetApp.getUi().createMenu('Kantinepot')
+    .addItem('Bladen klaarzetten', 'setup')
+    .addItem('Teamcode instellen', 'setTeamCode')
+    .addToUi();
 }
 
 // Eén keer uitvoeren vanuit de editor (of via het menu Kantinepot).
@@ -77,9 +139,9 @@ function setup_() {
   if (leeg && ss.getSheets().length > 1) ss.deleteSheet(leeg);
 }
 
-// ---------- functies voor de webapp ----------
+// ---------- acties (via call_) ----------
 
-function getData() {
+function getData_() {
   const ss = SpreadsheetApp.getActive();
   const sp = ss.getSheetByName('Spelers').getDataRange().getValues().slice(1).filter(r => r[0] !== '');
   const lg = ss.getSheetByName('Log').getDataRange().getValues().slice(1).filter(r => r[0] !== '');
@@ -97,7 +159,7 @@ function getData() {
   };
 }
 
-function addEntry(e) {
+function addEntry_(e) {
   const type = TYPES[e && e.t];
   const v = Math.round(Number(e.v) * 100) / 100;
   if (!type || !isFinite(v) || v === 0) throw new Error('Ongeldige invoer');
@@ -124,14 +186,14 @@ function addEntry(e) {
   });
 }
 
-function deleteEntry(id) {
+function deleteEntry_(id) {
   return withLock_(() => {
     const lg = sheet_('Log');
     [String(id) + '-pot', String(id)].forEach(x => { const r = findRow_(lg, 'A', x); if (r) lg.deleteRow(r); });
   });
 }
 
-function addPlayer(name) {
+function addPlayer_(name) {
   name = String(name || '').trim().slice(0, 40);
   if (!name) throw new Error('Geen naam');
   return withLock_(() => {
@@ -140,7 +202,7 @@ function addPlayer(name) {
   });
 }
 
-function renamePlayer(oud, nieuw) {
+function renamePlayer_(oud, nieuw) {
   nieuw = String(nieuw || '').trim().slice(0, 40);
   if (!nieuw) throw new Error('Geen naam');
   return withLock_(() => {
@@ -153,7 +215,7 @@ function renamePlayer(oud, nieuw) {
   });
 }
 
-function setHidden(name, hidden) {
+function setHidden_(name, hidden) {
   return withLock_(() => {
     const r = playerRow_(name);
     if (r) sheet_('Spelers').getRange(r, 2).setValue(hidden === true);
@@ -180,7 +242,7 @@ function withLock_(fn) {
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try { fn(); SpreadsheetApp.flush(); } finally { lock.releaseLock(); }
-  return getData();
+  return getData_();
 }
 
 function findRow_(sh, col, value) {

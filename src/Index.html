@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Kantinepot</title>
+<!--PWA-->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
@@ -24,7 +25,7 @@ input{font-size:16px;min-height:46px;border:1px solid var(--line);border-radius:
 <body>
 
 <style>
-.top{background:var(--board);color:var(--chalk);padding:22px 0 18px;background-image:radial-gradient(circle at 15% 20%,#ffffff0d,transparent 40%),radial-gradient(circle at 85% 80%,#ffffff0a,transparent 45%)}
+.top{background:var(--board);color:var(--chalk);padding:calc(22px + env(safe-area-inset-top)) 0 18px;background-image:radial-gradient(circle at 15% 20%,#ffffff0d,transparent 40%),radial-gradient(circle at 85% 80%,#ffffff0a,transparent 45%)}
 .top h1{font-size:clamp(34px,7vw,52px);letter-spacing:.5px}
 .top p{margin:2px 0 16px;color:#c9cfc6;font-size:15px}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
@@ -56,7 +57,7 @@ nav button[aria-selected=true]{background:var(--ink);color:var(--bg)}
 </div></nav>
 
 <style>
-main{padding:16px 0 110px}
+main{padding:16px 0 calc(110px + env(safe-area-inset-bottom))}
 .msg{padding:28px 4px;color:var(--mut);text-align:center}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:12px}
 .pc{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px}
@@ -105,12 +106,13 @@ details{margin-top:16px}summary{cursor:pointer;color:var(--mut);min-height:44px;
     <form class="add" id="addF"><input id="newName" placeholder="Naam nieuwe speler" autocomplete="off" maxlength="40"><button class="go" type="submit">Toevoegen</button></form>
     <div class="list" id="ppl"><div class="msg">Laden…</div></div>
     <details id="hidW" hidden><summary>Verborgen spelers</summary><div class="list" id="hid"></div></details>
+    <p class="hint"><button type="button" id="forget">Teamcode op dit toestel wissen</button></p>
     <p class="hint">Blad kwijt? Gebruik "Beginsaldo" om per speler het bedrag in te geven dat nog openstond. Te veel betaald gaat automatisch naar de ploegpot.</p>
   </section>
 </main>
 
 <style>
-.toast{position:fixed;left:50%;bottom:16px;transform:translate(-50%,140%);width:min(520px,calc(100% - 24px));background:var(--board);color:var(--chalk);border-radius:16px;padding:8px 8px 8px 16px;display:flex;align-items:center;gap:10px;box-shadow:0 10px 30px #0005;transition:transform .2s;z-index:20}
+.toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translate(-50%,140%);width:min(520px,calc(100% - 24px));background:var(--board);color:var(--chalk);border-radius:16px;padding:8px 8px 8px 16px;display:flex;align-items:center;gap:10px;box-shadow:0 10px 30px #0005;transition:transform .2s;z-index:20}
 .toast.on{transform:translate(-50%,0)}
 .toast span{flex:1}
 .toast button{background:#ffffff22;color:var(--chalk);font-weight:600}
@@ -123,7 +125,17 @@ details{margin-top:16px}summary{cursor:pointer;color:var(--mut);min-height:44px;
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .acts{display:flex;gap:8px;justify-content:flex-end}
 @media(min-width:700px){.dlg{align-items:center}}
+.dlg.code{align-items:center;background:var(--board);z-index:40}
 </style>
+<div class="dlg code" id="codeScr" hidden>
+  <form id="codeF">
+    <h2>Teamcode</h2>
+    <div style="color:var(--mut)">Geef de code van de ploeg in. Je hoeft dit maar één keer te doen op dit toestel.</div>
+    <div id="codeErr" class="due" hidden></div>
+    <label>Code<input id="codeIn" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="60"></label>
+    <div class="acts"><button type="submit" class="go">Verder</button></div>
+  </form>
+</div>
 <div class="toast" id="toast" role="status"><span id="tTxt"></span><button id="tUndo">Ongedaan</button></div>
 <div class="dlg" id="dlg" hidden>
   <form id="dF">
@@ -144,7 +156,24 @@ const eur=v=>(Math.round(v*100)/100).toLocaleString('nl-BE',{style:'currency',cu
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const num=s=>{const v=parseFloat(String(s).replace(',','.'));return isFinite(v)?Math.round(v*100)/100:NaN};
-const api=(fn,...a)=>new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...a));
+// In Apps Script: google.script.run. Op GitHub Pages: fetch naar de /exec-URL uit config.js.
+const GAS=typeof google!=='undefined'&&google.script&&google.script.run;
+const API_URL=window.KANTINEPOT_API||'';
+// Teamcode: één keer ingeven, daarna onthouden op dit toestel.
+const CODE_KEY='kantinepot-code';
+let CODE=(()=>{try{return localStorage.getItem(CODE_KEY)||''}catch(e){return ''}})();
+const saveCode=c=>{CODE=c;try{c?localStorage.setItem(CODE_KEY,c):localStorage.removeItem(CODE_KEY)}catch(e){}};
+const unwrap=j=>{
+  if(j&&j.codeError){askCode(CODE?'Deze code klopt niet (meer). Vraag de juiste code aan de ploeg.':'');throw new Error(j.error)}
+  if(!j||!j.ok)throw new Error(j&&j.error||'Onbekende fout');
+  return j.data;
+};
+const api=(fn,...a)=>(GAS
+  ?new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(rej).rpc(CODE,fn,a))
+  :!API_URL||API_URL.includes('PASTE')?Promise.reject(new Error('Vul de /exec-URL in config.js in'))
+  :fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({code:CODE,fn,args:a})})
+    .then(r=>{if(!r.ok)throw new Error('Server antwoordde '+r.status);return r.json()})
+).then(unwrap);
 const errMsg=e=>(e&&e.message||String(e)).replace(/^Error:\s*/,'');
 let players=[],entries=[],loaded=false,pending=0,S=null;
 
@@ -153,12 +182,12 @@ function apply(d){
   players=d.players.map(p=>({...p,id:p.name}));
   entries=d.entries;loaded=true;render();
 }
-function refresh(){if(pending)return;api('getData').then(d=>{if(!pending)apply(d)}).catch(()=>{})}
+function refresh(){if(pending||!$('#codeScr').hidden)return;api('getData').then(d=>{if(!pending)apply(d)}).catch(()=>{})}
 // Server-actie met optimistische update; ververst daarna met de echte gegevens.
 function run(fn,args,rollback){
   pending++;
   return api(fn,...args).then(d=>{pending--;if(!pending)apply(d);return true})
-    .catch(e=>{pending--;if(rollback)rollback();render();toast('Mislukt: '+errMsg(e));if(!pending)refresh();return false});
+    .catch(e=>{pending--;if(rollback)rollback();render();if($('#codeScr').hidden)toast('Mislukt: '+errMsg(e));if(!pending)refresh();return false});
 }
 
 function calc(){
@@ -308,7 +337,17 @@ $('#addF').addEventListener('submit',ev=>{
 // Eerste keer laden, daarna elke 15 s verversen zodat je ziet wat anderen aantikken.
 const setMsg=t=>{for(const s of ['#turf','#payList','#log','#ppl'])$(s).innerHTML=`<div class="msg">${esc(t)}</div>`};
 const slow=setTimeout(()=>{if(!loaded)setMsg('Laden duurt lang… Controleer je internetverbinding.')},10000);
-api('getData').then(d=>{clearTimeout(slow);apply(d)}).catch(e=>{clearTimeout(slow);setMsg('Kon de lijst niet laden: '+errMsg(e))});
+function start(){api('getData').then(d=>{clearTimeout(slow);apply(d)}).catch(e=>{clearTimeout(slow);if($('#codeScr').hidden)setMsg('Kon de lijst niet laden: '+errMsg(e))})}
+function askCode(msg){
+  $('#codeErr').textContent=msg||'';$('#codeErr').hidden=!msg;
+  $('#codeIn').value='';$('#codeScr').hidden=false;setTimeout(()=>$('#codeIn').focus(),50);
+}
+$('#codeF').addEventListener('submit',ev=>{
+  ev.preventDefault();const c=$('#codeIn').value.trim();if(!c)return;
+  saveCode(c);$('#codeScr').hidden=true;setMsg('Laden…');start();
+});
+$('#forget').addEventListener('click',()=>{saveCode('');askCode('')});
+start();
 setInterval(()=>{if(document.visibilityState==='visible')refresh()},15000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refresh()});
 }

@@ -1,14 +1,15 @@
 {
   "name": "kantinepot",
   "private": true,
-  "description": "Shared canteen drinks tally for a sports team: Google Apps Script web app with a Google Sheet as database.",
+  "description": "Shared canteen drinks tally for a sports team: home-screen web app on GitHub Pages with a Google Apps Script + Google Sheet backend.",
   "scripts": {
     "login": "clasp login",
     "pull": "clasp pull",
     "push": "clasp push",
     "open": "clasp open-script",
     "deployments": "clasp list-deployments",
-    "deploy": "bash scripts/deploy.sh"
+    "deploy": "bash scripts/deploy.sh",
+    "build:pages": "node scripts/build-pages.mjs"
   },
   "devDependencies": {
     "@google/clasp": "^3.0.0"

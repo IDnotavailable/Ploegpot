@@ -1,0 +1,366 @@
+<!-- Generated from src/Index.html by scripts/build-pages.mjs. Edit src/Index.html, not this file. -->
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kantinepot</title>
+<meta name="theme-color" content="#1f2b29">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kantinepot">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<script src="config.js"></script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f2ee,#111615);--card:light-dark(#fff,#1b2221);--ink:light-dark(#15181a,#eef1ee);--mut:light-dark(#5b6462,#9aa5a2);--line:light-dark(#e0ded7,#2a3331);--board:#1f2b29;--chalk:#f3f1e8;--p2:#24998b;--p25:#d9a21f;--p3:#e2652a;--p4:#cf3443;--due:light-dark(#c4362f,#ff7a70);--ok:light-dark(#1d8073,#5fd0bf)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.pb b,.big{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 14px;background:var(--line)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--p25);outline-offset:2px}
+input{font-size:16px;min-height:46px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--card);width:100%}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--board);color:var(--chalk);padding:calc(22px + env(safe-area-inset-top)) 0 18px;background-image:radial-gradient(circle at 15% 20%,#ffffff0d,transparent 40%),radial-gradient(circle at 85% 80%,#ffffff0a,transparent 45%)}
+.top h1{font-size:clamp(34px,7vw,52px);letter-spacing:.5px}
+.top p{margin:2px 0 16px;color:#c9cfc6;font-size:15px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stat{border:1.5px dashed #ffffff40;border-radius:14px;padding:10px 12px}
+.stat small{display:block;color:#c9cfc6;font-size:13px;line-height:1.25}
+.stat .big{font-size:clamp(24px,5.5vw,36px);margin-top:4px}
+.stat:nth-child(1) .big{color:#ffb4a8}.stat:nth-child(2) .big{color:#9fe3d7}.stat:nth-child(3) .big{color:#ffd77a}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:6px;padding-block:8px;overflow-x:auto}
+nav button{flex:1 0 auto;background:transparent;font-weight:600;color:var(--mut)}
+nav button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+</style>
+<header class="top">
+  <div class="wrap">
+    <h1>Kantinepot</h1>
+    <p>Tik je drankje aan. Betaald? De verantwoordelijke zet het bij "Betalen".</p>
+    <div class="stats">
+      <div class="stat"><small>Open bij spelers</small><div class="big" id="sOpen">–</div></div>
+      <div class="stat"><small>In kas (betaald, nog niet afgedragen)</small><div class="big" id="sKas">–</div></div>
+      <div class="stat"><small>Nog te betalen aan kantine</small><div class="big" id="sKan">–</div></div>
+    </div>
+  </div>
+</header>
+<nav><div class="wrap" role="tablist">
+  <button role="tab" data-v="turf" aria-selected="true">Turven</button>
+  <button role="tab" data-v="pay" aria-selected="false">Betalen</button>
+  <button role="tab" data-v="log" aria-selected="false">Historiek</button>
+  <button role="tab" data-v="ppl" aria-selected="false">Spelers</button>
+</div></nav>
+
+<style>
+main{padding:16px 0 calc(110px + env(safe-area-inset-bottom))}
+.msg{padding:28px 4px;color:var(--mut);text-align:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:12px}
+.pc{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px}
+.pc header{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 2px 10px}
+.pc h3{font-size:26px}
+.due{color:var(--due);font-weight:600}.okk{color:var(--ok);font-weight:600}
+.btns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.pb{min-height:66px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#fff;border-radius:14px;transition:transform .08s}
+.pb:active{transform:scale(.94)}
+.pb b{font-size:24px}.pb small{font-size:13px;opacity:.9}
+.p2{background:var(--p2)}.p25{background:var(--p25);color:#2a1d00}.p3{background:var(--p3)}.p4{background:var(--p4)}
+h2{font-size:28px;margin:8px 0 10px}
+.list{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-top:1px solid var(--line);flex-wrap:wrap}
+.row:first-child{border-top:0}
+.row .nm{flex:1 1 140px;font-weight:600}
+.row .sub{display:block;font-weight:400;color:var(--mut);font-size:14px}
+.row .amt{font-weight:600;white-space:nowrap}
+.go{background:var(--ok);color:#fff;font-weight:600}
+.warn{background:var(--due);color:#fff}
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:18px}
+.box p{margin:0 0 10px;color:var(--mut)}
+.add{display:flex;gap:8px;margin-bottom:14px}
+.add button{flex:none}
+details{margin-top:16px}summary{cursor:pointer;color:var(--mut);min-height:44px;display:flex;align-items:center}
+.hint{font-size:13px;color:var(--mut);margin-top:14px}
+</style>
+<main class="wrap">
+  <section id="v-turf"><div class="grid" id="turf"><div class="msg">Laden…</div></div></section>
+  <section id="v-pay" hidden>
+    <h2>Betalingen</h2>
+    <div class="list" id="payList"><div class="msg">Laden…</div></div>
+    <div class="box">
+      <h2 style="margin-top:0">Kantine afrekenen</h2>
+      <p id="kanTxt">Geld uit de kas aan de kantine gegeven? Registreer het hier.</p>
+      <button class="go" id="kanBtn">Afdracht aan kantine</button>
+    </div>
+  </section>
+  <section id="v-log" hidden>
+    <h2>Historiek</h2>
+    <div class="list" id="log"><div class="msg">Laden…</div></div>
+    <p class="hint">Fout aangetikt? Tik twee keer op ✕ om een lijn te verwijderen. Alles staat ook in de Google Sheet (tab Log).</p>
+  </section>
+  <section id="v-ppl" hidden>
+    <h2>Spelers</h2>
+    <form class="add" id="addF"><input id="newName" placeholder="Naam nieuwe speler" autocomplete="off" maxlength="40"><button class="go" type="submit">Toevoegen</button></form>
+    <div class="list" id="ppl"><div class="msg">Laden…</div></div>
+    <details id="hidW" hidden><summary>Verborgen spelers</summary><div class="list" id="hid"></div></details>
+    <p class="hint"><button type="button" id="forget">Teamcode op dit toestel wissen</button></p>
+    <p class="hint">Blad kwijt? Gebruik "Beginsaldo" om per speler het bedrag in te geven dat nog openstond. Te veel betaald gaat automatisch naar de ploegpot.</p>
+  </section>
+</main>
+
+<style>
+.toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translate(-50%,140%);width:min(520px,calc(100% - 24px));background:var(--board);color:var(--chalk);border-radius:16px;padding:8px 8px 8px 16px;display:flex;align-items:center;gap:10px;box-shadow:0 10px 30px #0005;transition:transform .2s;z-index:20}
+.toast.on{transform:translate(-50%,0)}
+.toast span{flex:1}
+.toast button{background:#ffffff22;color:var(--chalk);font-weight:600}
+.dlg{position:fixed;inset:0;background:#000a;display:flex;align-items:flex-end;justify-content:center;z-index:30;padding:12px}
+.dlg[hidden]{display:none}
+.dlg form{background:var(--card);border-radius:20px;padding:18px;width:min(460px,100%);display:grid;gap:12px}
+.dlg h2{margin:0}
+.dlg label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.acts{display:flex;gap:8px;justify-content:flex-end}
+@media(min-width:700px){.dlg{align-items:center}}
+.dlg.code{align-items:center;background:var(--board);z-index:40}
+</style>
+<div class="dlg code" id="codeScr" hidden>
+  <form id="codeF">
+    <h2>Teamcode</h2>
+    <div style="color:var(--mut)">Geef de code van de ploeg in. Je hoeft dit maar één keer te doen op dit toestel.</div>
+    <div id="codeErr" class="due" hidden></div>
+    <label>Code<input id="codeIn" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="60"></label>
+    <div class="acts"><button type="submit" class="go">Verder</button></div>
+  </form>
+</div>
+<div class="toast" id="toast" role="status"><span id="tTxt"></span><button id="tUndo">Ongedaan</button></div>
+<div class="dlg" id="dlg" hidden>
+  <form id="dF">
+    <h2 id="dT">Betaling</h2>
+    <div id="dInfo" style="color:var(--mut)"></div>
+    <label id="dAmtL">Bedrag (€)<input id="dAmt" inputmode="decimal" autocomplete="off"></label>
+    <div class="seg" id="dSeg"><button type="button" data-m="cash" aria-pressed="true">Cash</button><button type="button" data-m="rek" aria-pressed="false">Ploegrekening</button></div>
+    <label id="dTxtL">Notitie<input id="dTxt" autocomplete="off" maxlength="60"></label>
+    <div class="acts"><button type="button" id="dCancel">Annuleren</button><button type="submit" class="go" id="dOk">Opslaan</button></div>
+  </form>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const PR=[2,2.5,3,4],CL={2:'p2',2.5:'p25',3:'p3',4:'p4'},LB={2:'€2',2.5:'€2,50',3:'€3',4:'€4'};
+const eur=v=>(Math.round(v*100)/100).toLocaleString('nl-BE',{style:'currency',currency:'EUR'});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const num=s=>{const v=parseFloat(String(s).replace(',','.'));return isFinite(v)?Math.round(v*100)/100:NaN};
+// In Apps Script: google.script.run. Op GitHub Pages: fetch naar de /exec-URL uit config.js.
+const GAS=typeof google!=='undefined'&&google.script&&google.script.run;
+const API_URL=window.KANTINEPOT_API||'';
+// Teamcode: één keer ingeven, daarna onthouden op dit toestel.
+const CODE_KEY='kantinepot-code';
+let CODE=(()=>{try{return localStorage.getItem(CODE_KEY)||''}catch(e){return ''}})();
+const saveCode=c=>{CODE=c;try{c?localStorage.setItem(CODE_KEY,c):localStorage.removeItem(CODE_KEY)}catch(e){}};
+const unwrap=j=>{
+  if(j&&j.codeError){askCode(CODE?'Deze code klopt niet (meer). Vraag de juiste code aan de ploeg.':'');throw new Error(j.error)}
+  if(!j||!j.ok)throw new Error(j&&j.error||'Onbekende fout');
+  return j.data;
+};
+const api=(fn,...a)=>(GAS
+  ?new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(rej).rpc(CODE,fn,a))
+  :!API_URL||API_URL.includes('PASTE')?Promise.reject(new Error('Vul de /exec-URL in config.js in'))
+  :fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({code:CODE,fn,args:a})})
+    .then(r=>{if(!r.ok)throw new Error('Server antwoordde '+r.status);return r.json()})
+).then(unwrap);
+const errMsg=e=>(e&&e.message||String(e)).replace(/^Error:\s*/,'');
+let players=[],entries=[],loaded=false,pending=0,S=null;
+
+function apply(d){
+  if(!d)return;
+  players=d.players.map(p=>({...p,id:p.name}));
+  entries=d.entries;loaded=true;render();
+}
+function refresh(){if(pending||!$('#codeScr').hidden)return;api('getData').then(d=>{if(!pending)apply(d)}).catch(()=>{})}
+// Server-actie met optimistische update; ververst daarna met de echte gegevens.
+function run(fn,args,rollback){
+  pending++;
+  return api(fn,...args).then(d=>{pending--;if(!pending)apply(d);return true})
+    .catch(e=>{pending--;if(rollback)rollback();render();if($('#codeScr').hidden)toast('Mislukt: '+errMsg(e));if(!pending)refresh();return false});
+}
+
+function calc(){
+  const s={};for(const p of players)s[p.id]={c:{2:0,2.5:0,3:0,4:0},use:0,paid:0};
+  let kan=0,use=0,paid=0,pot=0;
+  for(const e of entries){
+    const v=+e.v||0;
+    if(e.t==='kan'){kan+=v;continue}
+    if(e.t==='pot'){pot+=v;continue}
+    const r=s[e.p];
+    if(e.t==='d'){use+=v;if(r){r.use+=v;if(r.c[v]!=null)r.c[v]++}}
+    else if(e.t==='adj'){use+=v;if(r)r.use+=v}
+    else if(e.t==='pay'){paid+=v;if(r)r.paid+=v}
+  }
+  return{s,kan,use,paid,pot};
+}
+const openOf=id=>{const r=S.s[id];return r?Math.max(0,Math.round((r.use-r.paid)*100)/100):0};
+const kas=()=>Math.round((S.paid+S.pot-S.kan)*100)/100;
+const teKantine=()=>Math.round((S.use-S.kan)*100)/100;
+const pName=id=>players.find(p=>p.id===id)?.name||id||'(onbekend)';
+const byName=(a,b)=>a.name.localeCompare(b.name,'nl');
+const openLbl=o=>o>0?`<span class="due">${eur(o)} open</span>`:`<span class="okk">in orde</span>`;
+
+function render(){
+  if(!loaded)return;
+  S=calc();
+  $('#sOpen').textContent=eur(players.reduce((t,p)=>t+openOf(p.id),0));
+  $('#sKas').textContent=eur(kas());
+  $('#sKan').textContent=eur(teKantine());
+  const act=players.filter(p=>!p.hidden).sort(byName),hid=players.filter(p=>p.hidden).sort(byName);
+  $('#turf').innerHTML=act.length?act.map(p=>{const r=S.s[p.id];return `<article class="pc"><header><h3>${esc(p.name)}</h3>${openLbl(openOf(p.id))}</header><div class="btns">${PR.map(v=>`<button class="pb ${CL[v]}" data-p="${esc(p.id)}" data-v="${v}" aria-label="${esc(p.name)} ${LB[v]}"><b>${LB[v]}</b><small>${r.c[v]}×</small></button>`).join('')}</div></article>`}).join(''):'<div class="msg">Nog geen spelers. Voeg ze toe bij "Spelers".</div>';
+  const ps=[...act].sort((a,b)=>openOf(b.id)-openOf(a.id));
+  $('#payList').innerHTML=ps.length?ps.map(p=>`<div class="row"><span class="nm">${esc(p.name)}<span class="sub">betaald: ${eur(S.s[p.id].paid)}</span></span>${openLbl(openOf(p.id))}<button class="go" data-pay="${esc(p.id)}">Betaald</button></div>`).join(''):'<div class="msg">Geen spelers.</div>';
+  $('#kanTxt').textContent=`In kas: ${eur(kas())}, waarvan ${eur(S.pot)} ploegpot (overschotten). Al afgedragen: ${eur(S.kan)}. Geld aan de kantine gegeven? Registreer het hier.`;
+  const L=[...entries].sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,300);
+  $('#log').innerHTML=L.length?L.map(e=>{
+    const d=new Date(e.ts||Date.now()),when=d.toLocaleDateString('nl-BE',{weekday:'short',day:'numeric',month:'numeric'})+' '+d.toLocaleTimeString('nl-BE',{hour:'2-digit',minute:'2-digit'});
+    const who=e.t==='kan'?'Kantine':pName(e.p);
+    if(e.t==='pot')e.m=e.m||'cash';
+    const what=e.t==='d'?`Drankje ${LB[e.v]||eur(+e.v)}`:e.t==='pay'?`Betaald (${e.m==='rek'?'ploegrekening':'cash'})`:e.t==='adj'?`Beginsaldo / correctie${e.n?': '+e.n:''}`:e.t==='pot'?'Overschot naar ploegpot':`Afdracht aan kantine${e.n?': '+e.n:''}`;
+    const neg=e.t==='pay'||e.t==='kan'||e.t==='pot';
+    return `<div class="row"><span class="nm">${esc(who)}<span class="sub">${esc(what)} · ${esc(when)}</span></span><span class="amt ${neg?'okk':''}">${neg?'−':'+'}${esc(eur(Math.abs(+e.v||0)))}</span><button data-del="${esc(e.id)}" aria-label="Verwijder">✕</button></div>`}).join(''):'<div class="msg">Nog niets ingegeven.</div>';
+  const pr=p=>`<div class="row"><span class="nm">${esc(p.name)}<span class="sub">${openOf(p.id)>0?eur(openOf(p.id))+' open':'in orde'}</span></span><button data-adj="${esc(p.id)}">Beginsaldo</button><button data-ren="${esc(p.id)}">Naam</button><button data-hide="${esc(p.id)}">${p.hidden?'Terugzetten':'Verberg'}</button></div>`;
+  $('#ppl').innerHTML=act.length?act.map(pr).join(''):'<div class="msg">Nog geen spelers.</div>';
+  $('#hidW').hidden=!hid.length;$('#hid').innerHTML=hid.map(pr).join('');
+}
+
+let tT=0,tUndo=null;
+function toast(txt,undoId){
+  $('#tTxt').textContent=txt;$('#tUndo').hidden=!undoId;tUndo=undoId||null;
+  $('#toast').classList.add('on');clearTimeout(tT);tT=setTimeout(()=>$('#toast').classList.remove('on'),5000);
+}
+function delEntry(id,msg){
+  const i=entries.findIndex(e=>e.id===id);if(i<0)return;
+  const gone=entries.filter(e=>e.id===id||e.id===id+'-pot');entries=entries.filter(e=>!gone.includes(e));render();
+  run('deleteEntry',[id],()=>{entries.push(...gone)}).then(ok=>{if(ok&&msg)toast(msg)});
+}
+$('#tUndo').addEventListener('click',()=>{if(!tUndo)return;const id=tUndo;tUndo=null;delEntry(id,'Ongedaan gemaakt')});
+
+function add(e){
+  e.id=rid();e.ts=Date.now();
+  const sent={t:e.t,p:e.p||'',v:e.v,m:e.m||'',n:e.n||'',id:e.id};
+  if(e.t==='pay'){ // overschot gaat naar de ploegpot
+    const open=openOf(e.p),deel=Math.min(e.v,open),rest=Math.round((e.v-deel)*100)/100;
+    if(deel>0)entries.push({...e,v:deel});
+    if(rest>0)entries.push({id:e.id+'-pot',ts:e.ts,t:'pot',p:e.p,v:rest,m:e.m});
+  }else entries.push(e);
+  render();
+  run('addEntry',[sent],()=>{entries=entries.filter(x=>x.id!==e.id&&x.id!==e.id+'-pot')});
+  return e.id;
+}
+
+$('#turf').addEventListener('click',ev=>{
+  const b=ev.target.closest('.pb');if(!b)return;
+  try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}
+  const v=+b.dataset.v,p=b.dataset.p;
+  toast(`${pName(p)}: ${LB[v]} aangetikt`,add({t:'d',p,v}));
+});
+
+document.querySelector('nav').addEventListener('click',ev=>{
+  const b=ev.target.closest('button[data-v]');if(!b)return;
+  for(const x of document.querySelectorAll('nav button'))x.setAttribute('aria-selected',x===b);
+  for(const v of ['turf','pay','log','ppl'])$('#v-'+v).hidden=v!==b.dataset.v;
+  scrollTo({top:0});refresh();
+});
+
+let dMode=null,dP=null,dM='cash';
+function openDlg(mode,p){
+  dMode=mode;dP=p;dM='cash';
+  const name=p?pName(p):'';
+  $('#dT').textContent={pay:'Betaling: '+name,adj:'Beginsaldo: '+name,kan:'Afdracht aan kantine',ren:'Naam wijzigen'}[mode];
+  $('#dInfo').textContent=mode==='pay'?`Openstaand: ${eur(openOf(p))}`:mode==='adj'?'Bedrag dat nog openstond (bv. van het verloren blad). Negatief = correctie naar beneden.':mode==='kan'?`In kas: ${eur(kas())} (waarvan ploegpot ${eur(S.pot)}) · nog te betalen aan kantine: ${eur(teKantine())}`:'';
+  $('#dAmtL').hidden=mode==='ren';$('#dSeg').hidden=mode!=='pay';$('#dTxtL').hidden=mode==='pay';
+  $('#dTxtL').firstChild.textContent=mode==='ren'?'Naam':'Notitie';
+  $('#dAmt').value=mode==='pay'?String(Math.max(openOf(p),0)).replace('.',','):mode==='kan'?String(Math.max(Math.min(kas(),teKantine()),0)).replace('.',','):'';
+  $('#dTxt').value=mode==='ren'?name:'';
+  for(const x of document.querySelectorAll('#dSeg button'))x.setAttribute('aria-pressed',x.dataset.m==='cash');
+  $('#dlg').hidden=false;setTimeout(()=>(mode==='ren'?$('#dTxt'):$('#dAmt')).focus(),50);
+}
+const closeDlg=()=>{$('#dlg').hidden=true};
+$('#dCancel').addEventListener('click',closeDlg);
+$('#dlg').addEventListener('click',ev=>{if(ev.target.id==='dlg')closeDlg()});
+$('#dSeg').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;dM=b.dataset.m;for(const x of document.querySelectorAll('#dSeg button'))x.setAttribute('aria-pressed',x===b)});
+$('#dF').addEventListener('submit',ev=>{
+  ev.preventDefault();
+  if(dMode==='ren'){
+    const n=$('#dTxt').value.trim();if(!n)return;
+    const old=dP,pl=players.find(p=>p.id===old);closeDlg();
+    if(!pl||n===old)return;
+    pl.name=n;pl.id=n;for(const e of entries)if(e.p===old)e.p=n;render();
+    run('renamePlayer',[old,n],()=>{pl.name=old;pl.id=old;for(const e of entries)if(e.p===n)e.p=old});
+    return;
+  }
+  const v=num($('#dAmt').value);
+  if(!isFinite(v)||v===0||(dMode!=='adj'&&v<0)){$('#dAmt').focus();toast('Geef een geldig bedrag in');return}
+  const e=dMode==='pay'?{t:'pay',p:dP,v,m:dM}:dMode==='adj'?{t:'adj',p:dP,v,n:$('#dTxt').value.trim()}:{t:'kan',v,n:$('#dTxt').value.trim()};
+  const extra=dMode==='pay'?Math.max(0,Math.round((v-openOf(dP))*100)/100):0;
+  const id=add(e);closeDlg();
+  toast(dMode==='pay'?`${pName(dP)} betaalde ${eur(v)}${extra>0?` (${eur(extra)} naar ploegpot)`:''}`:dMode==='adj'?`Beginsaldo ${pName(dP)}: ${eur(v)}`:`Afdracht ${eur(v)} geregistreerd`,id);
+});
+$('#payList').addEventListener('click',ev=>{const b=ev.target.closest('[data-pay]');if(b)openDlg('pay',b.dataset.pay)});
+$('#kanBtn').addEventListener('click',()=>{if(S)openDlg('kan')});
+
+$('#log').addEventListener('click',ev=>{
+  const b=ev.target.closest('[data-del]');if(!b)return;
+  if(!b.dataset.arm){b.dataset.arm='1';b.textContent='Zeker?';b.classList.add('warn');setTimeout(()=>{if(b.isConnected){delete b.dataset.arm;b.textContent='✕';b.classList.remove('warn')}},3000);return}
+  delEntry(b.dataset.del,'Lijn verwijderd');
+});
+
+const pplClick=ev=>{
+  const b=ev.target.closest('button');if(!b)return;
+  if(b.dataset.adj)openDlg('adj',b.dataset.adj);
+  else if(b.dataset.ren)openDlg('ren',b.dataset.ren);
+  else if(b.dataset.hide){const p=players.find(x=>x.id===b.dataset.hide);if(!p)return;
+    if(!p.hidden&&openOf(p.id)!==0){toast(`${p.name} heeft nog een open saldo`);return}
+    const was=p.hidden;p.hidden=!was;render();
+    run('setHidden',[p.name,!was],()=>{p.hidden=was});}
+};
+$('#ppl').addEventListener('click',pplClick);$('#hid').addEventListener('click',pplClick);
+$('#addF').addEventListener('submit',ev=>{
+  ev.preventDefault();const n=$('#newName').value.trim();if(!n)return;
+  if(players.some(p=>p.name.toLowerCase()===n.toLowerCase())){toast(n+' bestaat al');return}
+  players.push({name:n,id:n,hidden:false});$('#newName').value='';render();
+  run('addPlayer',[n],()=>{players=players.filter(p=>p.id!==n)}).then(ok=>{if(ok)toast(n+' toegevoegd')});
+});
+
+// Eerste keer laden, daarna elke 15 s verversen zodat je ziet wat anderen aantikken.
+const setMsg=t=>{for(const s of ['#turf','#payList','#log','#ppl'])$(s).innerHTML=`<div class="msg">${esc(t)}</div>`};
+const slow=setTimeout(()=>{if(!loaded)setMsg('Laden duurt lang… Controleer je internetverbinding.')},10000);
+function start(){api('getData').then(d=>{clearTimeout(slow);apply(d)}).catch(e=>{clearTimeout(slow);if($('#codeScr').hidden)setMsg('Kon de lijst niet laden: '+errMsg(e))})}
+function askCode(msg){
+  $('#codeErr').textContent=msg||'';$('#codeErr').hidden=!msg;
+  $('#codeIn').value='';$('#codeScr').hidden=false;setTimeout(()=>$('#codeIn').focus(),50);
+}
+$('#codeF').addEventListener('submit',ev=>{
+  ev.preventDefault();const c=$('#codeIn').value.trim();if(!c)return;
+  saveCode(c);$('#codeScr').hidden=true;setMsg('Laden…');start();
+});
+$('#forget').addEventListener('click',()=>{saveCode('');askCode('')});
+start();
+setInterval(()=>{if(document.visibilityState==='visible')refresh()},15000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refresh()});
+}
+</script>
+</body>
+</html>

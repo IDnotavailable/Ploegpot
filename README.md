@@ -2,7 +2,7 @@
 
 A shared drinks tally for a sports team's canteen. Players tap their drinks (€2, €2.50, €3, €4) on their phone, the treasurer records payments (cash or team account) and money handed to the canteen, and everyone sees what is still open. Overpayments go to the team pot instead of becoming credit.
 
-It runs as a Google Apps Script web app with a Google Sheet as the database. No login is needed to use it.
+The app is a home-screen web app hosted on GitHub Pages (`docs/`). It talks to a Google Apps Script backend that stores everything in a Google Sheet. No login is needed to use it. The Apps Script `/exec` link also still serves the app directly.
 
 ## What is in this repo
 
@@ -10,6 +10,8 @@ It runs as a Google Apps Script web app with a Google Sheet as the database. No 
 |---|---|
 | `src/Code.gs` | Server code: sets up the sheet tabs and handles reads and writes |
 | `src/Index.html` | The web app (Dutch UI) |
+| `docs/` | The GitHub Pages app: `index.html` (generated from `src/Index.html`), `config.js` (your `/exec` URL), manifest, service worker, icons |
+| `scripts/build-pages.mjs` | Regenerates `docs/index.html` from `src/Index.html` (`npm run build:pages`) |
 | `src/appsscript.json` | Apps Script manifest: Europe/Brussels time zone, V8, web app runs as the owner and is open to anyone with the link |
 | `scripts/deploy.sh` | Pushes `src/` and updates the existing deployment, so the URL stays the same |
 | `.github/workflows/deploy.yml` | Optional automatic deploy on push to `main` |
@@ -50,12 +52,33 @@ Your live web app keeps running throughout. Deployments point at a saved version
 
 `.clasp.json` and `deployment.env` are git-ignored, so the IDs stay out of the repo.
 
+## Put the app on GitHub Pages
+
+1. **Redeploy the Apps Script** so it has the JSON API (`doPost`). Either run `npm run deploy`, or in the editor paste the new `Code.gs`, then Deploy → Manage deployments → ✏️ → Version: **New version** → Deploy. The `/exec` URL stays the same and the old link keeps working.
+2. **Put the `/exec` URL in `docs/config.js`** and commit it.
+3. On GitHub: **Settings → Pages → Build and deployment → Source: Deploy from a branch → Branch: `main`, folder `/docs` → Save.** After a minute the app is at `https://<your-username>.github.io/kantinepot/`.
+4. Open that URL on your phone and add it to the home screen (iPhone: Safari → Share → Add to Home Screen; Android: Chrome → ⋮ → Install app). It opens full screen with its own icon.
+
+Free GitHub Pages needs a **public** repo, so the `/exec` URL in `config.js` is visible to anyone who finds the repo. Set a team code (below) so that URL alone is not enough to read or change the tally.
+
+## Team code
+
+Everyone enters the team code once; the phone remembers it. The server checks it on every request, for both the GitHub Pages app and the `/exec` link.
+
+- **Set or change it:** open the Google Sheet → menu **Kantinepot → Teamcode instellen** (at least 6 characters; capitals don't matter). Leave it empty to switch the code off. The code is stored in the script's properties (Project Settings → Script properties → `TEAM_CODE`), never in the repo.
+- Until a code is set, the app works without one.
+- After you change the code, everyone gets the code screen again on their next action.
+- On a shared device, use **Teamcode op dit toestel wissen** on the Spelers tab.
+- Each wrong attempt takes a second longer, to slow down guessing. Pick something that isn't easy to guess, and share it only in the team chat.
+
 ## Everyday workflow
 
 ```bash
 # edit src/...
+npm run build:pages       # only needed when src/Index.html changed
 git commit -am "Describe the change"
-npm run deploy            # push + update the existing deployment (same URL)
+git push                  # GitHub Pages updates itself
+npm run deploy            # only needed when src/Code.gs changed
 ```
 
 Only `npm run push` without deploying? Then the change is visible only at the editor's test URL (Deploy → Test deployments), not to the team.
@@ -64,7 +87,7 @@ Never use "New deployment" for updates. It creates a new URL, and the team would
 
 ## Optional: deploy from GitHub
 
-The workflow in `.github/workflows/deploy.yml` runs on every push to `main` that touches `src/`, and can also be started by hand from the Actions tab. Add these repository secrets:
+This only updates the Apps Script backend; GitHub Pages already updates on every push. The workflow in `.github/workflows/deploy.yml` runs on every push to `main` that touches `src/`, and can also be started by hand from the Actions tab. Add these repository secrets:
 
 | Secret | Value |
 |---|---|
@@ -72,7 +95,7 @@ The workflow in `.github/workflows/deploy.yml` runs on every push to `main` that
 | `SCRIPT_ID` | Your Script ID |
 | `DEPLOYMENT_ID` | Your Deployment ID |
 
-`CLASPRC_JSON` holds a token that can change your Google Apps Script projects. Keep the repository private if you use this, and remove the secret if you stop using it.
+`CLASPRC_JSON` holds a token that can change your Google Apps Script projects. Repository secrets are not visible to visitors of a public repo, but anyone you give write access to the repo could use them through a workflow. Remove the secret if you stop using this.
 
 ## Fresh install (new sheet)
 
